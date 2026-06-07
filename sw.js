@@ -1,5 +1,5 @@
 // 魔法 8 號球 service worker：cache-first，裝好後離線可玩
-const CACHE = 'm8-v5';
+const CACHE = 'm8-v6';
 const ASSETS = [
   './', './index.html', './pose.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-180.png'

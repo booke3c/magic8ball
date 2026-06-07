@@ -159,7 +159,7 @@ const dot = document.getElementById('dot');
 const ask = () => window.__ask && window.__ask();
 
 // ---- 姿勢偵測：偵測「整個人往上跳」----
-const JUMP_UP = 0.06;     // 髖部在畫面上移超過 6% 視為起跳，可調
+const JUMP_UP = 0.035;    // 髖部在畫面上移超過 3.5% 視為起跳（調敏；原 0.06 太鈍）
 let landmarker = null, baseline = null, airborne = false, lastJump = 0, running = false;
 
 async function setup() {
