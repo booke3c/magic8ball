@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0b12">
+<title>Steve的搖搖決策球</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="決策球">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%;
+    font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 28%, #1b1b2e 0%, #0b0b12 72%);
+    color: #eee; overflow: hidden; user-select: none; touch-action: manipulation;
+  }
+  .wrap {
+    position: relative; z-index: 1; height: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; padding: 40px 24px 30px;
+  }
+  h1 {
+    margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 2px;
+    color: #aab4ff; text-shadow: 0 0 18px rgba(120,140,255,.4); text-align: center;
+  }
+
+  /* 答案卡：落地後跳出 */
+  .answer-card {
+    margin-top: 10px; min-height: 96px; width: 86%; max-width: 360px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #1a2447 0%, #0f1730 100%);
+    border: 1px solid #2f3c6b; border-radius: 18px; padding: 18px 20px;
+    box-shadow: 0 14px 30px rgba(0,0,0,.45);
+    opacity: .35; transform: scale(.92); transition: opacity .25s ease, transform .25s cubic-bezier(.2,1.4,.4,1);
+  }
+  .answer-card.show { opacity: 1; transform: scale(1); }
+  .answer {
+    font-size: clamp(20px, 6.6vw, 30px); font-weight: 800; color: #fff;
+    text-align: center; line-height: 1.3; text-shadow: 0 1px 6px rgba(0,0,0,.5);
+  }
+  .answer.q { color: #6c79b5; }
+
+  /* 滑板舞台 */
+  .stage {
+    position: relative; width: 100%; flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 8px; cursor: pointer;
+  }
+  .shadow {
+    width: 56%; max-width: 280px; height: 20px; border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 70%);
+    transform-origin: center; opacity: .5;
+  }
+  .shadow.go { animation: ollieShadow 1.05s cubic-bezier(.3,.1,.3,1) both; }
+  .board {
+    width: 80%; max-width: 420px; margin-bottom: 6px;
+    transform-origin: 50% 100%;
+  }
+  .board.ollie { animation: ollie 1.05s cubic-bezier(.3,.05,.25,1) both; }
+
+  @keyframes ollie {
+    0%   { transform: translateY(0) rotate(0); }
+    10%  { transform: translateY(8px) scaleY(.9) rotate(0); }     /* 蹲 */
+    30%  { transform: translateY(-150px) rotate(-20deg); }        /* 彈起、翹頭 */
+    48%  { transform: translateY(-188px) rotate(8deg); }          /* 最高點放平 */
+    72%  { transform: translateY(-34px) rotate(0); }              /* 下落 */
+    86%  { transform: translateY(0) scaleY(.9); }                 /* 落地壓縮 */
+    100% { transform: translateY(0) scaleY(1); }
+  }
+  @keyframes ollieShadow {
+    0%,100% { transform: scale(1); opacity: .5; }
+    48% { transform: scale(.45); opacity: .16; }
+    86% { transform: scale(1.06); opacity: .55; }
+  }
+
+  .hint { margin: 0; font-size: 15px; color: #8a8aa0; min-height: 20px; text-align: center; }
+  .enable-btn {
+    border: 1px solid #4a4a6a; background: #1a1a2a; color: #cfd3ff;
+    padding: 11px 20px; border-radius: 30px; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: inherit; margin-top: 8px;
+  }
+  .enable-btn:active { background: #242440; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Steve的搖搖決策球</h1>
+
+  <div class="answer-card" id="card">
+    <div class="answer q" id="answer">？</div>
+  </div>
+
+  <div class="stage" id="stage" role="button" aria-label="滑板 Ollie 出答案">
+    <div class="board" id="board">
+      <svg viewBox="0 0 520 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- 板身 deck（側視，凹板翹頭，木紋色） -->
+        <path d="M34 58 C 130 96, 200 102, 260 102 C 320 102, 390 96, 486 58"
+              fill="none" stroke="#c79a5b" stroke-width="26" stroke-linecap="round"/>
+        <!-- grip 線 -->
+        <path d="M52 60 C 138 92, 202 98, 260 98 C 318 98, 382 92, 468 60"
+              fill="none" stroke="#23232c" stroke-width="6" stroke-linecap="round" opacity=".75"/>
+        <!-- 螺絲 -->
+        <g fill="#23232c">
+          <circle cx="150" cy="92" r="4"/><circle cx="174" cy="95" r="4"/>
+          <circle cx="346" cy="95" r="4"/><circle cx="370" cy="92" r="4"/>
+        </g>
+        <!-- trucks -->
+        <g fill="#aab1c2">
+          <rect x="138" y="96" width="50" height="12" rx="4"/>
+          <rect x="332" y="96" width="50" height="12" rx="4"/>
+          <rect x="155" y="108" width="15" height="18" rx="3"/>
+          <rect x="349" y="108" width="15" height="18" rx="3"/>
+        </g>
+        <!-- wheels -->
+        <g fill="#f2e7cf">
+          <circle cx="134" cy="128" r="17"/><circle cx="192" cy="128" r="17"/>
+          <circle cx="328" cy="128" r="17"/><circle cx="386" cy="128" r="17"/>
+        </g>
+      </svg>
+    </div>
+    <div class="shadow" id="shadow"></div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+    <p class="hint" id="hint">搖一搖手機，或點一下滑板</p>
+    <button class="enable-btn" id="enableBtn" style="display:none">啟用「搖一搖」</button>
+    <a href="pose.html" style="color:#6c79b5;font-size:13px;margin-top:4px">進階：姿勢版（跳一下出答案）→</a>
+  </div>
+</div>
+
+<script>
+  // Steve 個人化決策球：肯定 / 否定 / 模糊 / 辯論魂 / 家庭 / 生活梗
+  const ANSWERS = [
+    "衝啊，別猶豫", "可以，放手做", "這題 YES", "我挺你，去吧", "機會大，值得賭一把",
+    "別鬧，不行", "這個 NO", "收手吧", "想都別想", "我不挺這個",
+    "再等等，時機沒到", "改天再說", "嗯…五五波", "資料不足，再想想", "你自己心裡有數",
+    "你確定不是在找藉口？", "先問自己為什麼想做", "這決定沒人能替你做", "翻個面，再問一次",
+    "去問太太，這題她說了算", "去問三個小孩", "爸說行，媽說再看看",
+    "騎車繞一圈再決定", "配杯咖啡再說", "這值得開瓶自然酒", "跑完步答案自然浮現", "放張黑膠，答案在 B 面"
+  ];
+
+  const stage = document.getElementById('stage');
+  const board = document.getElementById('board');
+  const shadow = document.getElementById('shadow');
+  const card = document.getElementById('card');
+  const answerEl = document.getElementById('answer');
+  const hint = document.getElementById('hint');
+  const enableBtn = document.getElementById('enableBtn');
+
+  let busy = false;
+
+  function ask() {
+    if (busy) return;
+    busy = true;
+    // 收起上一個答案，滑板做 Ollie
+    card.classList.remove('show');
+    board.classList.remove('ollie'); shadow.classList.remove('go');
+    void board.offsetWidth;                 // 重置動畫
+    board.classList.add('ollie'); shadow.classList.add('go');
+    hint.textContent = 'Ollie！';
+
+    // 落地瞬間出答案（對齊 keyframes 86%）
+    setTimeout(() => {
+      answerEl.textContent = ANSWERS[Math.floor(Math.random() * ANSWERS.length)];
+      answerEl.classList.remove('q');
+      card.classList.add('show');
+      hint.textContent = '再搖一下，或點滑板';
+    }, 900);
+    setTimeout(() => { busy = false; }, 1080);
+  }
+
+  stage.addEventListener('click', ask);
+
+  // ---- 搖晃偵測（DeviceMotion）----
+  let lastShake = 0;
+  const SHAKE_THRESHOLD = 11;   // 實機調過：16 太鈍→11
+  let lastA = { x: 0, y: 0, z: 0 };
+
+  function onMotion(e) {
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc) return;
+    const dx = (acc.x || 0) - lastA.x, dy = (acc.y || 0) - lastA.y, dz = (acc.z || 0) - lastA.z;
+    lastA = { x: acc.x || 0, y: acc.y || 0, z: acc.z || 0 };
+    const delta = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    const now = Date.now();
+    if (delta > SHAKE_THRESHOLD && now - lastShake > 900) { lastShake = now; ask(); }
+  }
+  function startMotion() { window.addEventListener('devicemotion', onMotion); }
+
+  if (typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function') {
+    enableBtn.style.display = 'inline-block';
+    enableBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res === 'granted') {
+          startMotion(); enableBtn.style.display = 'none';
+          hint.textContent = '搖一搖手機，或點一下滑板';
+        } else { hint.textContent = '沒拿到搖晃權限，點滑板也能玩'; }
+      } catch (err) { hint.textContent = '搖晃啟用失敗，點滑板一樣能玩'; }
+    });
+  } else if (typeof DeviceMotionEvent !== 'undefined') {
+    startMotion();
+  }
+
+  // service worker → PWA 離線
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
